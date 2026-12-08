@@ -45,17 +45,17 @@ router.get("/:email", async (req, res) => {
       0
     );
 
-    const hourlyRate =
-  Number(user.basicSalary || 0) /
-  (8 * 6 * 4.33);
+    // monthlySalary is what admins edit; basicSalary is the older field.
+    const monthlySalary = Number(user.monthlySalary || user.basicSalary || 0);
 
-const salary =
-  totalHours * hourlyRate;
+    const hourlyRate = monthlySalary / (8 * 6 * 4.33);
+
+    const salary = totalHours * hourlyRate;
 
     res.json({
   success: true,
   employee: user.name,
-  basicSalary: user.basicSalary || 0,
+  basicSalary: monthlySalary,
   totalHours: totalHours.toFixed(2),
   salary: salary.toFixed(2),
 });

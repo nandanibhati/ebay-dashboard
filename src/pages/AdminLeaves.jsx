@@ -3,10 +3,11 @@ import Sidebar from "../components/Sidebar";
 import {
   CalendarDays, Search, Bell, ChevronDown,
   CheckCircle2, XCircle, Clock, AlertCircle,
-  CalendarCheck, CalendarX, Loader2, Filter, Menu, X,
+  CalendarCheck, CalendarX, Loader2, Filter, Menu, X, Pencil,
 } from "lucide-react";
 import { apiFetch } from "../api";
 import useLiveRefresh from "../useLiveRefresh";
+import EditLeaveModal from "../components/EditLeaveModal";
 
 /* Design tokens - BuildMaster reference palette
    Gold: #F4B400  Blue: #2563EB  Emerald: #22C55E
@@ -113,6 +114,7 @@ export default function AdminLeaves() {
   const [search, setSearch]     = useState("");
   const [filter, setFilter]     = useState("All");
   const [actioning, setActioning] = useState(null);
+  const [editingLeave, setEditingLeave] = useState(null);
 
   const pending  = leaves.filter((l) => l.status === "Pending").length;
   const approved = leaves.filter((l) => l.status === "Approved").length;
@@ -135,6 +137,14 @@ export default function AdminLeaves() {
       className="min-h-screen w-full relative"
       style={{ background: "#F8FAFC", fontFamily: "Inter, ui-sans-serif, system-ui" }}
     >
+      {editingLeave && (
+        <EditLeaveModal
+          leave={editingLeave}
+          onClose={() => setEditingLeave(null)}
+          onSaved={() => { setEditingLeave(null); fetchLeaves(); }}
+        />
+      )}
+
       {/* Sidebar drawer (hamburger-triggered, not sticky) */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50">
@@ -289,17 +299,26 @@ export default function AdminLeaves() {
                             {leave.leaveType}
                           </span>
                         </td>
-                        <td className="py-3.5 px-5">
+                        <td className="py-3.5 px-5 whitespace-nowrap">
                           <span className="text-sm font-bold text-gray-800" style={{ fontFamily: "'JetBrains Mono', monospace" }}>{leave.leaveDays}</span>
-                          <span className="text-xs text-gray-400 ml-0.5">d</span>
+                          <span className="text-xs text-gray-400 ml-1">{Number(leave.leaveDays) === 1 ? "day" : "days"}</span>
                         </td>
-                        <td className="py-3.5 px-5 max-w-[160px]">
-                          <p className="text-sm text-gray-500 truncate" title={leave.reason}>{leave.reason}</p>
+                        <td className="py-3.5 px-5 min-w-[200px] max-w-[280px]">
+                          <p className="text-sm text-gray-500 line-clamp-2 break-words" title={leave.reason}>{leave.reason}</p>
                         </td>
-                        <td className="py-3.5 px-5">
+                        <td className="py-3.5 px-5 whitespace-nowrap">
                           <StatusBadge status={leave.status} />
                         </td>
-                        <td className="py-3.5 px-5">
+                        <td className="py-3.5 px-5 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setEditingLeave(leave)}
+                            disabled={!!actioning}
+                            title="Edit leave"
+                            className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 active:scale-95 disabled:opacity-50 px-3 py-1.5 rounded-lg transition-all"
+                          >
+                            <Pencil size={11} /> Edit
+                          </button>
                           {leave.status === "Pending" ? (
                             <div className="flex items-center gap-2">
                               <button
@@ -334,6 +353,7 @@ export default function AdminLeaves() {
                               <XCircle size={11} /> Rejected
                             </span>
                           )}
+                          </div>
                         </td>
                       </tr>
                     );

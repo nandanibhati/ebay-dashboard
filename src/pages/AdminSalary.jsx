@@ -76,6 +76,11 @@ export default function AdminSalary() {
 
       const data = await res.json();
 
+      if (!res.ok || !data.success) {
+        alert(data.message || "Couldn't update the salary. Please try again.");
+        return;
+      }
+
       setEmployees((prev) =>
         prev.map((emp) =>
           emp._id === editingId
@@ -88,15 +93,13 @@ export default function AdminSalary() {
         )
       );
 
-      if (data.success) {
-        alert("Salary Updated Successfully");
+      alert("Salary Updated Successfully");
 
-        setEditingId(null);
-        setBasicSalary("");
-        setMonthlyHours("");
+      setEditingId(null);
+      setBasicSalary("");
+      setMonthlyHours("");
 
-        fetchEmployees();
-      }
+      fetchEmployees();
     } catch (error) {
       console.log(error);
       alert("Failed to Update Salary");

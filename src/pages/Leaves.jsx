@@ -11,8 +11,148 @@ import {
   Info,
   Menu,
   X,
+  Pencil,
+  Trash2,
+  Loader2,
 } from "lucide-react";
 import { apiFetch } from "../api";
+import useLiveRefresh from "../useLiveRefresh";
+import EditLeaveModal from "../components/EditLeaveModal";
+
+const STATUS_STYLE = {
+  Pending: "bg-amber-50 text-amber-700 border-amber-100",
+  Approved: "bg-emerald-50 text-emerald-700 border-emerald-100",
+  Rejected: "bg-red-50 text-red-600 border-red-100",
+};
+
+// The signed-in employee's own leave requests, newest first, with Edit and
+// Cancel while a request is still Pending.
+function MyLeaveRequests() {
+  const [leaves, setLeaves] = useState(null);
+  const [editing, setEditing] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
+  const [message, setMessage] = useState("");
+
+  const load = async () => {
+    try {
+      const res = await apiFetch("/api/leaves");
+      const data = await res.json();
+      const me = (localStorage.getItem("employeeEmail") || "").toLowerCase();
+      setLeaves(data.success ? data.leaves.filter((l) => (l.employeeEmail || "").toLowerCase() === me) : []);
+    } catch {
+      setLeaves([]);
+    }
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+  useLiveRefresh(["leaves"], load);
+
+  const cancelLeave = async (leave) => {
+    if (!window.confirm(`Cancel your leave from ${leave.fromDate} to ${leave.toDate}?`)) return;
+    setCancelling(leave._id);
+    setMessage("");
+    try {
+      const res = await apiFetch(`/api/leaves/${leave._id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok || !data.success) setMessage(data.message || "Couldn't cancel the leave. Please try again.");
+      else setMessage("Leave cancelled.");
+      load();
+    } catch {
+      setMessage("Couldn't reach the server. Check your internet and try again.");
+    } finally {
+      setCancelling(null);
+    }
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-xl shadow-slate-200/40 border border-slate-200/80 p-6">
+      <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-4 flex-wrap">
+        <div>
+          <h2 className="text-lg font-bold text-slate-800" style={{ fontFamily: "Sora, sans-serif" }}>My Leave Requests</h2>
+          <p className="text-xs text-slate-400 mt-0.5">You can edit or cancel a request while it is pending.</p>
+        </div>
+        {message && <p className="text-sm text-slate-600">{message}</p>}
+      </div>
+
+      {leaves === null ? (
+        <p className="text-sm text-slate-400 py-6 text-center">Loading your leave requests…</p>
+      ) : leaves.length === 0 ? (
+        <p className="text-sm text-slate-400 py-6 text-center">You haven't applied for any leave yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                <th className="py-2 pr-4 whitespace-nowrap">From</th>
+                <th className="py-2 pr-4 whitespace-nowrap">To</th>
+                <th className="py-2 pr-4 whitespace-nowrap">Type</th>
+                <th className="py-2 pr-4 whitespace-nowrap">Days</th>
+                <th className="py-2 pr-4">Reason</th>
+                <th className="py-2 pr-4 whitespace-nowrap">Status</th>
+                <th className="py-2 whitespace-nowrap">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {leaves.map((leave) => (
+                <tr key={leave._id}>
+                  <td className="py-3 pr-4 whitespace-nowrap text-slate-600">{leave.fromDate}</td>
+                  <td className="py-3 pr-4 whitespace-nowrap text-slate-600">{leave.toDate}</td>
+                  <td className="py-3 pr-4 whitespace-nowrap text-slate-600">{leave.leaveType}</td>
+                  <td className="py-3 pr-4 whitespace-nowrap font-semibold text-slate-800">
+                    {leave.leaveDays} {Number(leave.leaveDays) === 1 ? "day" : "days"}
+                  </td>
+                  <td className="py-3 pr-4 min-w-[180px] max-w-[260px]">
+                    <p className="text-slate-500 line-clamp-2 break-words" title={leave.reason}>{leave.reason}</p>
+                  </td>
+                  <td className="py-3 pr-4 whitespace-nowrap">
+                    <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${STATUS_STYLE[leave.status] || STATUS_STYLE.Pending}`}>
+                      {leave.status}
+                    </span>
+                  </td>
+                  <td className="py-3 whitespace-nowrap">
+                    {leave.status === "Pending" ? (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditing(leave)}
+                          disabled={!!cancelling}
+                          className="flex items-center gap-1.5 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50 px-3 py-1.5 rounded-lg"
+                        >
+                          <Pencil size={11} /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => cancelLeave(leave)}
+                          disabled={!!cancelling}
+                          className="flex items-center gap-1.5 text-xs font-semibold text-red-600 bg-red-50 border border-red-100 hover:bg-red-100 disabled:opacity-50 px-3 py-1.5 rounded-lg"
+                        >
+                          {cancelling === leave._id ? <Loader2 size={11} className="animate-spin" /> : <Trash2 size={11} />}
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-slate-400">Ask your manager to change</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {editing && (
+        <EditLeaveModal
+          leave={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); setMessage("Leave updated."); load(); }}
+        />
+      )}
+    </div>
+  );
+}
 
 /* Design tokens - BuildMaster reference palette
    Gold: #F4B400  Blue: #2563EB  Emerald: #22C55E
@@ -199,6 +339,7 @@ export default function Leaves() {
                   <input
                     type="date"
                     value={form.toDate}
+                    min={form.fromDate || undefined}
                     onChange={(e) => setForm({ ...form, toDate: e.target.value })}
                     className={inputCls}
                     required
@@ -291,6 +432,8 @@ export default function Leaves() {
           </div>
 
         </div>
+
+        <MyLeaveRequests />
 
       </div>
 

@@ -47,6 +47,16 @@ const userSchema = new mongoose.Schema({
     default: 2,
   },
 
+  // Monthly salary in ₹, set on the Employees and Salary pages. It must be in
+  // the schema: Mongoose silently drops fields that aren't, which is why
+  // salary edits used to be lost.
+  monthlySalary: {
+    type: Number,
+    default: 0,
+  },
+
+  // Older name for the salary. Nothing writes it any more; kept so existing
+  // records that only have this field still show a salary.
   basicSalary: {
     type: Number,
     default: 0,
@@ -56,10 +66,6 @@ const userSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
-  monthlyHours: {
-  type: Number,
-  default: 0,
-},
 
 lastSalaryPaidMonth: {
   type: Number,

@@ -64,6 +64,7 @@ const { startGoogleSheetScheduler } = require("./utils/googleSheetScheduler");
 const { startOrderSyncScheduler } = require("./utils/orderSyncScheduler");
 const { fixAutomatedOrderRevenue } = require("./utils/orderRevenueFix");
 const { retireClosedStores } = require("./utils/retiredStores");
+const { fixPendingLeaveDays } = require("./utils/leaveDays");
 // =========================
 // MongoDB
 // =========================
@@ -217,4 +218,5 @@ server.listen(PORT, () => {
   startOrderSyncScheduler();
   fixAutomatedOrderRevenue();
   retireClosedStores();
+  fixPendingLeaveDays();
 });
